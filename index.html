@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Piazza Rappenau - Online Order</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #5d4037; --accent: #b08968; --bg: #fffcf2; --white: #ffffff; --text: #2b2d42; }
+        body { font-family: 'Quicksand', sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding-bottom: 120px; }
+        header { background-color: var(--white); text-align: center; padding: 30px 20px; border-bottom: 4px solid var(--accent); position: sticky; top: 0; z-index: 100; }
+        h1 { font-family: 'Playfair Display', serif; color: var(--primary); margin: 0; font-size: 2rem; letter-spacing: 2px; }
+        .subtitle { font-size: 0.8rem; color: var(--accent); letter-spacing: 4px; text-transform: uppercase; }
+        .container { max-width: 600px; margin: auto; padding: 15px; }
+        .category-title { border-bottom: 2px solid var(--accent); padding: 20px 0 5px; margin-bottom: 10px; color: var(--primary); font-family: 'Playfair Display', serif; }
+        .menu-item { background: var(--white); border-radius: 12px; padding: 15px; margin: 10px 0; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.03); border: 1px solid #f0e6d2; }
+        .item-info h3 { margin: 0; font-size: 1rem; color: var(--primary); }
+        .item-info p { margin: 4px 0; font-size: 0.75rem; color: #666; }
+        .price { font-weight: 600; color: var(--accent); display: block; margin-top: 5px; }
+        .add-btn { background: var(--accent); border: none; color: white; width: 40px; height: 40px; border-radius: 50%; font-size: 1.5rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        
+        /* Cart Bar */
+        .cart-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 450px; background: var(--primary); color: white; padding: 15px 20px; border-radius: 50px; display: none; justify-content: space-between; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 1000; }
+        .checkout-btn { background: #25D366; color: white; border: none; padding: 12px 20px; border-radius: 25px; font-weight: bold; cursor: pointer; }
+
+        /* Modal Styles */
+        #orderModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 20px; width: 80%; max-width: 350px; text-align: center; }
+        input[type="text"] { width: 100%; padding: 12px; margin: 15px 0; border: 2px solid var(--accent); border-radius: 10px; box-sizing: border-box; font-family: 'Quicksand'; }
+        .confirm-btn { background: var(--primary); color: white; border: none; padding: 12px 25px; border-radius: 10px; width: 100%; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>PIAZZA</h1>
+    <div class="subtitle">Bad Rappenau</div>
+</header>
+
+<div class="container" id="menu-container"></div>
+
+<div id="orderModal">
+    <div class="modal-content">
+        <h2 style="margin-top:0; color: var(--primary);">Fast fertig!</h2>
+        <p>Wo dürfen wir servieren?</p>
+        <input type="text" id="tableInput" placeholder="Tisch-Nummer oder 'Abholung'">
+        <button class="confirm-btn" onclick="sendWhatsApp()">Jetzt via WhatsApp senden</button>
+        <p style="font-size: 0.7rem; color: #888; margin-top: 15px;" onclick="closeModal()">Abbrechen</p>
+    </div>
+</div>
+
+<div class="cart-bar" id="cart-bar">
+    <div><strong>Total: <span id="cart-total">0.00</span>€</strong></div>
+    <button class="checkout-btn" onclick="openModal()">Bestellen</button>
+</div>
+
+<script>
+    const menuData = [
+        { category: "Frühstück", items: [
+            { name: "Bircher Müsli", price: 6.50, desc: "Frische Äpfel, Rosinen & Nüsse" },
+            { name: "Sunrise Bowl", price: 7.50, desc: "Joghurt, Früchte & Granola" },
+            { name: "Brotzeit Piazza", price: 8.50, desc: "Brotkorb, Marmelade, Honig & Butter" },
+            { name: "Herzhaft & Heimat", price: 11.50, desc: "Wurst & Käse Platte mit Brötchen" },
+            { name: "Piazza Classic", price: 16.50, desc: "Frühstücksteller komplett" }
+        ]},
+        { category: "Spritz & Cocktails", items: [
+            { name: "Piazza Spritz", price: 9.50, desc: "Der Haus-Favorit" },
+            { name: "Aperol Spritz", price: 8.50, desc: "Klassiker" },
+            { name: "Espresso Martini", price: 10.50, desc: "Wodka, Kaffeelikör, Espresso" },
+            { name: "Sex on the Beach", price: 10.50, desc: "Fruchtig & Frisch" },
+            { name: "Mojito", price: 7.50, desc: "Rum, Minze, Limette" }
+        ]},
+        { category: "Heißgetränke", items: [
+            { name: "Cappuccino", price: 3.50, desc: "" },
+            { name: "Latte Macchiato", price: 3.90, desc: "" },
+            { name: "Matcha Latte", price: 4.50, desc: "" },
+            { name: "Heiße Schokolade", price: 3.50, desc: "" }
+        ]}
+    ];
+
+    let cart = [];
+    const WHATSAPP_NUMBER = "38348200196"; // ÄNDERE DIESE NUMMER!
+
+    function renderMenu() {
+        const container = document.getElementById('menu-container');
+        menuData.forEach(cat => {
+            let html = `<h2 class="category-title">${cat.category}</h2>`;
+            cat.items.forEach(item => {
+                html += `<div class="menu-item"><div class="item-info"><h3>${item.name}</h3><p>${item.desc}</p><span class="price">${item.price.toFixed(2)}€</span></div><button class="add-btn" onclick="addToCart('${item.name}', ${item.price})">+</button></div>`;
+            });
+            container.innerHTML += html;
+        });
+    }
+
+    function addToCart(name, price) {
+        cart.push({name, price});
+        const cartBar = document.getElementById('cart-bar');
+        cartBar.style.display = 'flex';
+        const total = cart.reduce((sum, item) => sum + item.price, 0);
+        document.getElementById('cart-total').innerText = total.toFixed(2);
+    }
+
+    function openModal() { document.getElementById('orderModal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('orderModal').style.display = 'none'; }
+
+    function sendWhatsApp() {
+        const table = document.getElementById('tableInput').value || "Nicht angegeben";
+        const total = cart.reduce((sum, item) => sum + item.price, 0);
+        const counts = {};
+        cart.forEach(x => { counts[x.name] = (counts[x.name] || 0) + 1; });
+        
+        let itemsText = "";
+        for (const [name, count] of Object.entries(counts)) {
+            itemsText += `${count}x ${name}%0A`;
+        }
+
+        const message = `*PIAZZA BESTELLUNG*%0A--------------------------%0A📍 *Tisch/Ort:* ${table}%0A--------------------------%0A${itemsText}%0A💰 *Gesamt: ${total.toFixed(2)}€*`;
+        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`, '_blank');
+        closeModal();
+    }
+
+    renderMenu();
+</script>
+</body>
+</html>
